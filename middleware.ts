@@ -1,12 +1,10 @@
-// middleware.ts
 import { NextRequest, NextResponse } from 'next/server';
 
-const BASIC_USER = (process.env.BASIC_USER || '').trim();
-const BASIC_PASS = (process.env.BASIC_PASS || '').trim();
+const BASIC_USER = process.env.BASIC_USER || '';
+const BASIC_PASS = process.env.BASIC_PASS || '';
 
 export const config = {
-  // /site 以下だけを保護。_next や / は素通しにして干渉を無くす
-  matcher: ['/site/:path*'],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'], // 全体保護
 };
 
 export default function middleware(req: NextRequest) {
@@ -14,13 +12,11 @@ export default function middleware(req: NextRequest) {
   if (auth?.startsWith('Basic ')) {
     try {
       const b64 = auth.split(' ')[1] || '';
-      const [u = '', p = ''] = atob(b64).split(':'); // ※ パスワードに「:」は使わない
-      if (u === BASIC_USER && p === BASIC_PASS) {
-        const res = NextResponse.next();
-        res.headers.set('Cache-Control', 'private, no-store, no-cache, must-revalidate');
-        return res;
+      const [user, pass] = atob(b64).split(':');
+      if (user === BASIC_USER && pass === BASIC_PASS) {
+        return NextResponse.next();
       }
-    } catch { /* noop */ }
+    } catch {}
   }
   return new NextResponse('Authentication required', {
     status: 401,
